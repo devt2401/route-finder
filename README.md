@@ -6,7 +6,7 @@ Draw a city with walls and traffic, then watch how a computer finds a way across
 
 ## Use it
 
-Download the project and open `index.html` in a browser. There's nothing to install.
+**[Open it in your browser](https://devt2401.github.io/route-finder/)**, or download the project and open `index.html`. There's nothing to install.
 
 Draw walls or traffic with a mouse or finger, drag A or B somewhere else, and press Find route. You can also move around the map with the arrow keys and draw with Space.
 
