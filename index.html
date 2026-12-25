@@ -6,26 +6,29 @@
 <title>Route finder</title>
 <meta name="description" content="Draw streets and traffic, then watch three ways of finding a route.">
 <style>
-:root { --page:#f4f3ef; --panel:#fff; --ink:#23231f; --soft:#65645c; --line:#d9d7ce; --accent:#1f6b4f; }
+:root { --page:#eceff2; --panel:#fff; --ink:#1d2126; --soft:#56606b; --line:#cfd5db; --accent:#1b5fcc; }
 * { box-sizing:border-box; }
 body { margin:0; background:var(--page); color:var(--ink); font:16px/1.5 system-ui,sans-serif; }
 main { max-width:1040px; margin:0 auto; padding:32px 20px 48px; }
 h1 { margin:0; font-size:28px; line-height:1.2; font-weight:600; }
 p { margin:8px 0 0; color:var(--soft); max-width:60ch; }
-.bar { display:flex; flex-wrap:wrap; gap:16px 24px; align-items:end; margin:24px 0 16px; }
+.bar { display:flex; flex-wrap:wrap; gap:16px; align-items:end; margin:24px 0 16px; }
 fieldset { border:0; margin:0; padding:0; } legend { padding:0 0 4px; font-size:14px; color:var(--soft); }
 .set { display:flex; border:1px solid var(--line); border-radius:8px; background:var(--panel); overflow:hidden; }
 .set label { position:relative; } .set label + label { border-left:1px solid var(--line); }
 .set input { position:absolute; opacity:0; inset:0; margin:0; width:100%; height:100%; cursor:pointer; }
-.set span { display:block; padding:8px 14px; }
+.set span { display:block; height:42px; padding:9px 12px; }
 .set input:checked + span { background:var(--ink); color:#fff; }
 .set input:focus-visible + span { outline:3px solid var(--accent); outline-offset:-3px; }
-button { font:inherit; min-height:42px; padding:8px 16px; border-radius:8px; border:1px solid var(--line); background:var(--panel); color:var(--ink); cursor:pointer; }
+button { font:inherit; min-height:44px; padding:8px 16px; border-radius:8px; border:1px solid var(--line); background:var(--panel); color:var(--ink); cursor:pointer; }
 button.main { background:var(--accent); border-color:var(--accent); color:#fff; }
 button:hover { border-color:var(--ink); } :is(button,canvas):focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
 canvas { display:block; width:100%; border:1px solid var(--line); border-radius:8px; background:var(--panel); touch-action:none; cursor:crosshair; }
+.key { display:flex; flex-wrap:wrap; gap:4px 16px; margin:12px 0 0; padding:0; list-style:none; font-size:14px; color:var(--soft); }
+.key li { display:flex; align-items:center; gap:8px; } .key i { width:16px; height:16px; border-radius:4px; border:1px solid var(--line); background:var(--c); }
+.key .route { height:4px; border:0; }
 table { width:100%; margin-top:24px; border-collapse:collapse; font-variant-numeric:tabular-nums; }
-th,td { text-align:right; padding:10px 0; border-bottom:1px solid var(--line); font-weight:400; } th:first-child { text-align:left; } thead th { color:var(--soft); font-size:14px; }
+th,td { text-align:right; padding:12px 0; border-bottom:1px solid var(--line); font-weight:400; } th:first-child { text-align:left; } thead th { color:var(--soft); font-size:14px; }
 tr.on th { font-weight:600; }
 </style>
 </head>
@@ -45,6 +48,9 @@ tr.on th { font-weight:600; }
     <button class="main" id="go">Find route</button><button id="city">New city</button><button id="clear">Clear</button>
   </div>
   <canvas id="map" tabindex="0" role="img" aria-label="Street map grid. Use the arrow keys to move and Space to draw."></canvas>
+  <ul class="key">
+    <li><i style="--c:#aab3bd"></i>Wall</li><li><i style="--c:#f3a94f"></i>Traffic</li><li><i style="--c:#cadcf8"></i>Searched</li><li><i style="--c:#d2a57c"></i>Searched traffic</li><li><i class="route" style="--c:#1b5fcc"></i>Route</li>
+  </ul>
   <table><thead><tr><th scope="col">Method</th><th scope="col">Travel time</th><th scope="col">Squares searched</th></tr></thead>
     <tbody id="results"></tbody></table>
   <p id="note" role="status"></p>
@@ -59,22 +65,23 @@ let cost = Array(COLS * ROWS).fill(ROAD), start = COLS * 8 + 2, end = COLS * 8 +
 canvas.width = COLS * S; canvas.height = ROWS * S;
 
 function draw() {
-  c.fillStyle = '#fff'; c.fillRect(0, 0, canvas.width, canvas.height);
+  c.fillStyle = '#e3e7eb'; c.fillRect(0, 0, canvas.width, canvas.height);
   const box = (i, colour, gap = 1) => { c.fillStyle = colour; c.fillRect(i % COLS * S + gap, Math.floor(i / COLS) * S + gap, S - gap * 2, S - gap * 2); };
-  cost.forEach((v, i) => box(i, v === WALL ? '#3b3a35' : v === TRAFFIC ? '#efc46a' : '#f4f3ef'));
+  cost.forEach((v, i) => v === WALL ? box(i, '#aab3bd', 0) : box(i, v === TRAFFIC ? '#f3a94f' : '#fff', .5));
   if (shown) {
-    for (const i of shown.searched.slice(0, step)) box(i, cost[i] === TRAFFIC ? '#c9b063' : '#b5d3c6');
+    for (const i of shown.searched.slice(0, step)) box(i, cost[i] === TRAFFIC ? '#d2a57c' : '#cadcf8', .5);
     if (step >= shown.searched.length && shown.path.length) {
-      c.strokeStyle = '#1f6b4f'; c.lineWidth = 8; c.lineJoin = c.lineCap = 'round'; c.beginPath();
-      shown.path.forEach(i => c.lineTo((i % COLS + .5) * S, (Math.floor(i / COLS) + .5) * S)); c.stroke();
+      c.lineJoin = c.lineCap = 'round'; c.beginPath();
+      shown.path.forEach(i => c.lineTo((i % COLS + .5) * S, (Math.floor(i / COLS) + .5) * S));
+      c.strokeStyle = '#fff'; c.lineWidth = 14; c.stroke(); c.strokeStyle = '#1b5fcc'; c.lineWidth = 9; c.stroke();
     }
   }
   c.font = '600 18px system-ui'; c.textAlign = 'center'; c.textBaseline = 'middle';
   for (const [i, name] of [[start, 'A'], [end, 'B']]) {
     const x = (i % COLS + .5) * S, y = (Math.floor(i / COLS) + .5) * S;
-    c.fillStyle = '#23231f'; c.beginPath(); c.arc(x, y, 14, 0, 7); c.fill(); c.fillStyle = '#fff'; c.fillText(name, x, y + 1);
+    c.fillStyle = '#1d2126'; c.beginPath(); c.arc(x, y, 14, 0, 7); c.fill(); c.fillStyle = '#fff'; c.fillText(name, x, y + 1);
   }
-  if (cursor >= 0 && document.activeElement === canvas) { c.strokeStyle = '#1f6b4f'; c.lineWidth = 3; c.strokeRect(cursor % COLS * S + 2, Math.floor(cursor / COLS) * S + 2, S - 4, S - 4); }
+  if (cursor >= 0 && document.activeElement === canvas) { c.strokeStyle = '#1b5fcc'; c.lineWidth = 3; c.strokeRect(cursor % COLS * S + 2, Math.floor(cursor / COLS) * S + 2, S - 4, S - 4); }
 }
 function results(route) {
   const method = picked('method');
@@ -97,14 +104,20 @@ function go() {
   })();
 }
 function city() {
+  let tries = 0;
   do {
     cost = Array.from({length: COLS * ROWS}, (_, i) => {
       if (i % COLS % 4 && Math.floor(i / COLS) % 4) return WALL;   // buildings between the streets
       const r = Math.random(); return r < .07 ? WALL : r < .3 ? TRAFFIC : ROAD;
     });
     cost[start] = cost[end] = ROAD;
-  } while (hemmedIn());
+  } while (hemmedIn() || (tries++ < 40 && allAgree()));
   reset();
+}
+// Prefer a city where ignoring traffic costs time, so the methods have something to disagree about
+function allAgree() {
+  const time = m => findRoute({cols: COLS, rows: ROWS, cost}, start, end, m).cost;
+  return time('fewest') === time('astar');
 }
 // A or B may have been dragged inside a block, so open up the way to the street before giving up
 function hemmedIn() {
