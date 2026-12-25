@@ -1,8 +1,8 @@
 # Route finder
 
-Draw a city with walls and traffic, then watch how a computer finds a way across it. It shows the kind of search that map apps build on.
+Draw a city with walls and traffic, then watch a computer search for a way across it. Map apps build on the same kind of search.
 
-![A city grid with a green route from A to B, and the squares that were searched](images/route.jpg)
+![A city grid with a blue route from A to B, and the squares that were searched](images/route.jpg)
 
 ## Use it
 
@@ -15,7 +15,7 @@ Draw walls or traffic with a mouse or finger, drag A or B somewhere else, and pr
 | Method | How it searches |
 | :- | :- |
 | Dijkstra | Spreads out from A, always taking the quickest square to reach next. Always finds the quickest route |
-| A* | The same, but it also counts how far B still is, so it wastes less time going the wrong way. Finds an equally quick route |
+| A* | Works like Dijkstra but also counts how far away B is, so it searches less in the wrong direction. Its route is just as quick |
 | Fewest squares | Ignores traffic, so its route can be shorter but slower |
 
 The table compares all three on the same map.
