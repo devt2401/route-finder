@@ -1,29 +1,11 @@
 # Route finder
 
-Draw a city with walls and traffic, then watch a computer search for a way across it. Map apps build on the same kind of search.
-
 ![A city grid with a blue route from A to B, and the squares that were searched](images/route.jpg)
 
-## Use it
+Draw walls and traffic on a city, drag A and B where you want them, and watch the search spread until it finds a way through: **https://devt2401.github.io/route-finder/**
 
-**[Open it in your browser](https://devt2401.github.io/route-finder/)**, or download the project and open `index.html`. There's nothing to install.
+It runs three searches on the same map and compares them. Dijkstra spreads out evenly and always finds the quickest route. A* finds one just as quick, but it also counts how far away B is, so it usually checks fewer squares. The third ignores traffic and just looks for the fewest squares, which is how you end up with a shorter route that takes longer.
 
-Draw walls or traffic with a mouse or finger, drag A or B somewhere else, and press Find route. You can also move around the map with the arrow keys and draw with Space.
+The search is in `finder.js` and the drawing is in `index.html`. Arrow keys and Space work too, if you don't want to use a mouse.
 
-## The three methods
-
-| Method | How it searches |
-| :- | :- |
-| Dijkstra | Spreads out from A, always taking the quickest square to reach next. Always finds the quickest route |
-| A* | Works like Dijkstra but also counts how far away B is, so it searches less in the wrong direction. Its route is just as quick |
-| Fewest squares | Ignores traffic, so its route can be shorter but slower |
-
-The table compares all three on the same map.
-
-`finder.js` has the search itself and `index.html` draws it.
-
-## Run the tests
-
-With Node.js installed, run `node --test`. One test checks that A* and Dijkstra agree on 500 random maps.
-
-[Changelog](CHANGELOG.md)
+`node --test` runs the tests. One of them makes 500 random maps and checks that A* and Dijkstra always agree on the time.
